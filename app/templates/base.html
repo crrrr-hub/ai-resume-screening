@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-brand">{{ app_name }}</div>
+    <nav class="sidebar-nav">
+      {% set role = admin.role if admin else 'viewer' %}
+      <a class="nav-item {% if menu == 'dashboard' %}active{% endif %}" href="/dashboard">📊 仪表盘</a>
+      <a class="nav-item {% if menu == 'jobs' %}active{% endif %}" href="/jobs">💼 岗位管理</a>
+      <a class="nav-item {% if menu == 'resumes' %}active{% endif %}" href="/resumes">📄 简历管理</a>
+      <a class="nav-item {% if menu == 'scores' %}active{% endif %}" href="/scores">🏆 评分结果</a>
+      <a class="nav-item {% if menu == 'screening' %}active{% endif %}" href="/screening">🔍 智能筛选</a>
+      {% if role in ['superadmin', 'admin'] %}
+      <a class="nav-item {% if menu == 'users' %}active{% endif %}" href="/users">👥 用户管理</a>
+      {% endif %}
+      {% if role == 'superadmin' %}
+      <a class="nav-item {% if menu == 'ai_models' %}active{% endif %}" href="/ai-models">🤖 AI 模型</a>
+      <a class="nav-item {% if menu == 'rules' %}active{% endif %}" href="/rules">📐 评分规则</a>
+      <a class="nav-item {% if menu == 'settings' %}active{% endif %}" href="/settings">⚙️ 系统设置</a>
+      {% endif %}
+      {% if role in ['superadmin', 'admin'] %}
+      <a class="nav-item {% if menu == 'logs' %}active{% endif %}" href="/logs">📋 操作日志</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">
+      {% if admin %}
+        <div>{{ admin.real_name or admin.username }}（{{ admin.role }}）</div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-title">{% block page_title %}{% endblock %}</div>
+      <div class="topbar-user">
+        {% if admin %}
+          <span>你好，<strong>{{ admin.real_name or admin.username }}</strong></span>
+          <a class="btn btn-sm btn-secondary" href="/auth/logout" style="margin-left:10px">退出</a>
+        {% endif %}
+      </div>
+    </header>
+    <section class="content">
+      {% if msg_text %}<div class="alert alert-success">{{ msg_text }}</div>{% endif %}
+      {% block content %}{% endblock %}
+    </section>
+  </main>
+</div>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

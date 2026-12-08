@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}评分详情 - {{ app_name }}{% endblock %}
+{% block page_title %}评分详情{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">评分详情 #{{ score.id }}</div>
+    {% if score.ai_status == 'success' %}<span class="badge badge-green">AI 评分成功</span>
+    {% else %}<span class="badge badge-red">AI 评分降级/失败</span>{% endif %}
+  </div>
+
+  <div class="grid grid-3">
+    <div class="stat-card"><div class="stat-value">{{ score.total_score }}</div><div class="stat-label">总分（百分制）</div></div>
+    <div class="stat-card"><div class="stat-value">{{ score.elapsed_time }}s</div><div class="stat-label">调用耗时</div></div>
+    <div class="stat-card"><div class="stat-value">{{ score.retry_count }}</div><div class="stat-label">重试次数</div></div>
+  </div>
+
+  <p><strong>简历：</strong>
+    {% if resume %}<a href="/resumes/{{ resume.id }}">{{ resume.name }}</a>（{{ resume.email or '-' }}）{% else %}#{{ score.resume_id }}{% endif %}
+  </p>
+  <p><strong>岗位：</strong>{% if job %}<a href="/jobs/{{ job.id }}">{{ job.title }}</a>{% else %}#{{ score.job_id }}{% endif %}</p>
+  <p><strong>模型：</strong>{{ score.model_name or '-' }}</p>
+  <p><strong>评分时间：</strong>{{ score.created_at.strftime('%Y-%m-%d %H:%M:%S') if score.created_at else '-' }}</p>
+  <p><strong>是否手动触发：</strong>{{ '是' if score.is_manual else '否' }}</p>
+
+  {% if score.ai_status != 'success' %}
+    <div class="alert alert-warning">
+      AI 评分暂不可用，当前显示规则引擎保底分。<br>
+      <span class="muted">错误信息：{{ score.error_msg or '未知' }}</span>
+    </div>
+  {% endif %}
+
+  <h3>AI 评语</h3>
+  <div class="card" style="background:#fafbff">{{ score.comment or '暂无评语' }}</div>
+
+  <h3>维度得分</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>评分维度</th><th>得分</th></tr></thead>
+      <tbody>
+      {% for k, v in (score.dimension_scores or {}).items() %}
+        <tr>
+          <td>{{ k }}</td>
+          <td><span class="score-text">{{ v }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="2" class="empty">暂无维度得分</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p style="margin-top:16px"><a class="btn btn-secondary" href="/scores">返回列表</a></p>
+</div>
+
+{% endblock %}

@@ -1,0 +1,65 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: jianli_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "5M1Rpw0T5GB0Pgg4DdFfM86Y"
+      MYSQL_DATABASE: "fastapidb"
+      TZ: "Asia/Shanghai"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    volumes:
+      - /root/mysql/data:/var/lib/mysql
+      - /root/mysql/conf:/etc/mysql/conf.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p5M1Rpw0T5GB0Pgg4DdFfM86Y"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - jianli_net
+
+  app:
+    build:
+      context: /root/workspace/jianlisystem
+      dockerfile: Dockerfile
+    container_name: jianli_app
+    restart: unless-stopped
+    env_file:
+      - /root/workspace/jianlisystem/.env
+    environment:
+      DATABASE_URL: "mysql+pymysql://root:5M1Rpw0T5GB0Pgg4DdFfM86Y@db:3306/fastapidb?charset=utf8mb4"
+      UPLOAD_DIR: "/app/uploads/resumes"
+      LOG_DIR: "/app/logs"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - /root/workspace/jianlisystem/uploads:/app/uploads
+      - /root/workspace/jianlisystem/logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - jianli_net
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: jianli_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - /root/nginx/conf.d:/etc/nginx/conf.d:ro
+      - /root/nginx/logs:/var/log/nginx
+      - /root/workspace/jianlisystem/app/static:/var/www/static:ro
+    depends_on:
+      - app
+    networks:
+      - jianli_net
+
+networks:
+  jianli_net:
+    driver: bridge

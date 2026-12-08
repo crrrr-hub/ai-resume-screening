@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}评分结果 - {{ app_name }}{% endblock %}
+{% block page_title %}评分结果{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header"><div class="card-title">评分列表（共 {{ total }} 条）</div></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>简历</th><th>岗位</th><th>总分</th><th>模型</th><th>AI 状态</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for s in scores %}
+        {% set resume = resume_map.get(s.resume_id) %}
+        {% set job = job_map.get(s.job_id) %}
+        <tr>
+          <td>{{ s.id }}</td>
+          <td><a href="/resumes/{{ s.resume_id }}">{{ resume.name if resume else '#' }}</a></td>
+          <td>{{ job.title if job else '#' }}</td>
+          <td><span class="score-text">{{ s.total_score }}</span></td>
+          <td>{{ s.model_name or '-' }}</td>
+          <td>
+            {% if s.ai_status == 'success' %}<span class="badge badge-green">成功</span>
+            {% elif s.ai_status == 'failed' %}<span class="badge badge-red">失败/降级</span>
+            {% else %}<span class="badge badge-amber">{{ s.ai_status }}</span>{% endif %}
+          </td>
+          <td>{{ s.created_at.strftime('%Y-%m-%d %H:%M') if s.created_at else '-' }}</td>
+          <td><a class="btn btn-sm btn-secondary" href="/scores/{{ s.id }}">详情</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">暂无评分记录</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  <div class="pagination">
+    {% for p in range(1, pages + 1) %}
+      <a class="btn btn-sm {{ 'btn-primary' if p == page else 'btn-secondary' }}" href="/scores?page={{ p }}">{{ p }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

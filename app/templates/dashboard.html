@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}仪表盘 - {{ app_name }}{% endblock %}
+{% block page_title %}仪表盘{% endblock %}
+{% block content %}
+
+<div class="grid grid-4">
+  <div class="stat-card">
+    <div class="stat-value">{{ total_jobs }}</div>
+    <div class="stat-label">岗位总数</div>
+    <div class="stat-sub">开放中 {{ open_jobs }} 个</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ total_resumes }}</div>
+    <div class="stat-label">简历总数</div>
+    <div class="stat-sub">今日上传 {{ uploaded_today }}，近7天 {{ last_week }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ total_scores }}</div>
+    <div class="stat-label">评分结果</div>
+    <div class="stat-sub">已评分简历 {{ scored_resumes }} 份</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ avg_score }}</div>
+    <div class="stat-label">平均分</div>
+    <div class="stat-sub">AI 失败 {{ failed_scores }} 次</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:8px">
+  <div class="card-header">
+    <div class="card-title">最近上传的简历</div>
+    <a href="/resumes" class="btn btn-sm btn-secondary">查看全部</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>姓名</th><th>邮箱</th><th>电话</th><th>上传时间</th><th>状态</th></tr></thead>
+      <tbody>
+      {% for r in recent_resumes %}
+        <tr>
+          <td><a href="/resumes/{{ r.id }}">{{ r.name }}</a></td>
+          <td>{{ r.email or '-' }}</td>
+          <td>{{ r.phone or '-' }}</td>
+          <td>{{ r.upload_time.strftime('%Y-%m-%d %H:%M') if r.upload_time else '-' }}</td>
+          <td><span class="badge {{ 'badge-green' if r.status == 'scored' else 'badge-amber' }}">{{ statuses[r.status] if r.status in statuses else r.status }}</span></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty">暂无简历，请先上传</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">最近评分结果</div>
+    <a href="/scores" class="btn btn-sm btn-secondary">查看全部</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>简历</th><th>岗位</th><th>总分</th><th>模型</th><th>状态</th><th>时间</th></tr></thead>
+      <tbody>
+      {% for s in recent_scores %}
+        {% set resume = resume_map.get(s.resume_id) %}
+        {% set job = job_map.get(s.job_id) %}
+        <tr>
+          <td><a href="/scores/{{ s.id }}">{{ resume.name if resume else '#' }}</a></td>
+          <td>{{ job.title if job else '-' }}</td>
+          <td><span class="score-text">{{ s.total_score }}</span></td>
+          <td>{{ s.model_name or '-' }}</td>
+          <td>
+            {% if s.ai_status == 'success' %}<span class="badge badge-green">成功</span>
+            {% elif s.ai_status == 'failed' %}<span class="badge badge-red">降级</span>
+            {% else %}<span class="badge badge-amber">{{ s.ai_status }}</span>{% endif %}
+          </td>
+          <td>{{ s.created_at.strftime('%Y-%m-%d %H:%M') if s.created_at else '-' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty">暂无评分记录</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

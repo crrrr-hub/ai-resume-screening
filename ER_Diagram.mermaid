@@ -1,0 +1,100 @@
+erDiagram
+    USERS {
+        int id PK
+        string username UK
+        string password_hash
+        string real_name
+        string role "superadmin|admin|viewer"
+        string department
+        string status "active|disabled"
+        int login_fail_count
+        datetime locked_until
+        datetime last_login
+        datetime created_at
+    }
+    JOBS {
+        int id PK
+        string title
+        string department
+        text description
+        text requirements
+        string salary_range
+        datetime publish_date
+        datetime deadline
+        string status "open|closed"
+        datetime created_at
+    }
+    RESUMES {
+        int id PK
+        string file_name
+        string file_path
+        string name
+        string email
+        string phone
+        json skills
+        json experience
+        json education
+        text raw_text
+        datetime upload_time
+        string status "uploaded|parsed|scored|failed"
+    }
+    SCORES {
+        int id PK
+        int resume_id FK
+        int job_id FK
+        float total_score
+        json dimension_scores
+        text comment
+        string model_name
+        string ai_status "success|failed|degraded"
+        string error_msg
+        float elapsed_time
+        int retry_count
+        bool is_manual
+        datetime created_at
+    }
+    SCORE_RULES {
+        int id PK
+        string name
+        string rule_type "prebuilt|custom"
+        json dimensions
+        json weights
+        json bonuses
+        json history
+        int version
+        int created_by FK
+        bool is_active
+        datetime created_at
+    }
+    AI_MODELS {
+        int id PK
+        string name
+        string display_name
+        string api_url
+        string api_key "encrypted"
+        int timeout
+        int max_tokens
+        bool is_active
+        int sort_order
+        datetime created_at
+    }
+    OPERATION_LOGS {
+        int id PK
+        int user_id FK
+        string username
+        string action
+        int target_id
+        json detail
+        string ip
+        datetime created_at
+    }
+    SYSTEM_SETTINGS {
+        string key PK
+        string value
+        datetime updated_at
+    }
+
+    RESUMES ||--o{ SCORES : "generates"
+    JOBS ||--o{ SCORES : "scored against"
+    USERS ||--o{ SCORE_RULES : "created by"
+    USERS ||--o{ OPERATION_LOGS : "performs"

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} - {{ app_name }}{% endblock %}
+{% block page_title %}岗位详情{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">{{ job.title }}</div>
+    <div>
+      {% if job.status == 'open' %}<span class="badge badge-green">开放</span>
+      {% else %}<span class="badge badge-gray">已关闭</span>{% endif %}
+      {% if admin and admin.role in ['superadmin', 'admin'] %}
+      <a class="btn btn-sm btn-secondary" href="/jobs/{{ job.id }}/edit">编辑</a>
+      {% endif %}
+    </div>
+  </div>
+  <p><strong>部门：</strong>{{ job.department or '-' }}</p>
+  <p><strong>薪资范围：</strong>{{ job.salary_range or '-' }}</p>
+  <p><strong>发布日期：</strong>{{ job.publish_date.strftime('%Y-%m-%d') if job.publish_date else '-' }}</p>
+  <p><strong>截止日期：</strong>{{ job.deadline.strftime('%Y-%m-%d') if job.deadline else '-' }}</p>
+
+  <h3>岗位描述</h3>
+  <div style="white-space:pre-wrap">{{ job.description or '暂无描述' }}</div>
+  <h3>任职要求</h3>
+  <div style="white-space:pre-wrap">{{ job.requirements or '暂无要求' }}</div>
+</div>
+
+{% endblock %}

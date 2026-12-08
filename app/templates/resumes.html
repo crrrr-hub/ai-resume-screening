@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}简历管理 - {{ app_name }}{% endblock %}
+{% block page_title %}简历管理{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">简历列表（共 {{ total }} 份）</div>
+    {% if admin and admin.role in ['superadmin', 'admin'] %}
+      <a href="/resumes/upload" class="btn btn-primary">+ 上传简历</a>
+    {% endif %}
+  </div>
+
+  <form method="get" action="/resumes" class="filter-bar">
+    <input class="form-control" type="text" name="q" placeholder="搜索姓名/邮箱" value="{{ q }}">
+    <input class="form-control" type="date" name="start" value="{{ start }}">
+    <span class="muted">至</span>
+    <input class="form-control" type="date" name="end" value="{{ end }}">
+    <button class="btn btn-secondary" type="submit">筛选</button>
+  </form>
+
+  {% if admin and admin.role in ['superadmin', 'admin'] %}
+  <form method="post" action="/resumes/batch-delete" class="filter-bar"
+        onsubmit="return confirm('确定删除该日期范围内的所有简历？此操作不可恢复。');">
+    <strong class="muted">按上传时间批量删除：</strong>
+    <input class="form-control" type="date" name="start">
+    <span class="muted">至</span>
+    <input class="form-control" type="date" name="end">
+    <button class="btn btn-danger" type="submit">批量删除</button>
+  </form>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr><th>ID</th><th>姓名</th><th>邮箱</th><th>电话</th><th>技能数</th><th>上传时间</th><th>状态</th><th>最新评分</th><th>操作</th></tr>
+      </thead>
+      <tbody>
+      {% for r in resumes %}
+        {% set latest = scores.get(r.id) %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td><a href="/resumes/{{ r.id }}">{{ r.name }}</a></td>
+          <td>{{ r.email or '-' }}</td>
+          <td>{{ r.phone or '-' }}</td>
+          <td>{{ (r.skills | length) if r.skills else 0 }}</td>
+          <td>{{ r.upload_time.strftime('%Y-%m-%d %H:%M') if r.upload_time else '-' }}</td>
+          <td>
+            {% if r.status == 'scored' %}<span class="badge badge-green">已评分</span>
+            {% elif r.status == 'parsed' %}<span class="badge badge-blue">已解析</span>
+            {% elif r.status == 'failed' %}<span class="badge badge-red">评分失败</span>
+            {% else %}<span class="badge badge-gray">{{ statuses[r.status] if r.status in statuses else r.status }}</span>{% endif %}
+          </td>
+          <td>
+            {% if latest %}<span class="score-text">{{ latest.total_score }}</span>
+            {% else %}<span class="muted">-</span>{% endif %}
+          </td>
+          <td class="actions">
+            <a class="btn btn-sm btn-secondary" href="/resumes/{{ r.id }}">详情</a>
+            {% if admin and admin.role in ['superadmin', 'admin'] %}
+            <form method="post" action="/resumes/{{ r.id }}/delete" style="display:inline"
+                  onsubmit="return confirm('确定删除该简历？');"><button class="btn btn-sm btn-danger" type="submit">删除</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty">暂无简历</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <div class="pagination">
+    {% for p in range(1, pages + 1) %}
+      <a class="btn btn-sm {{ 'btn-primary' if p == page else 'btn-secondary' }}" href="/resumes?page={{ p }}&q={{ q }}&start={{ start }}&end={{ end }}">{{ p }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

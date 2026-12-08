@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}评分规则 - {{ app_name }}{% endblock %}
+{% block page_title %}评分规则配置{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">评分规则列表</div>
+    {% if admin.role == 'superadmin' %}
+      <a href="/rules/create" class="btn btn-primary">+ 新建自定义规则</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>规则名称</th><th>类型</th><th>版本</th><th>维度数</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for r in rules %}
+        <tr>
+          <td>{{ r.id }}</td>
+          <td>{{ r.name }}</td>
+          <td>
+            {% if r.rule_type == 'prebuilt' %}<span class="badge badge-blue">预置</span>
+            {% else %}<span class="badge badge-green">自定义</span>{% endif %}
+          </td>
+          <td>v{{ r.version }}</td>
+          <td>{{ (r.dimensions | length) if r.dimensions else 0 }}</td>
+          <td>{% if r.is_active %}<span class="badge badge-green">启用</span>{% else %}<span class="badge badge-gray">停用</span>{% endif %}</td>
+          <td class="actions">
+            {% if admin.role == 'superadmin' %}
+            <a class="btn btn-sm btn-secondary" href="/rules/{{ r.id }}/edit">编辑</a>
+            {% if r.rule_type != 'prebuilt' %}
+            <form method="post" action="/rules/{{ r.id }}/delete" style="display:inline"
+                  onsubmit="return confirm('确定删除该规则？');"><button class="btn btn-sm btn-danger" type="submit">删除</button></form>
+            {% endif %}
+            {% if r.rule_type == 'prebuilt' %}
+              <span class="muted" title="预置规则不可删除，仅可调整权重">不可删除</span>
+            {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">暂无评分规则</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

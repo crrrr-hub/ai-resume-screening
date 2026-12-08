@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}智能筛选 - {{ app_name }}{% endblock %}
+{% block page_title %}智能筛选{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">岗位候选人智能筛选</div>
+  </div>
+
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+
+  <form method="get" action="/screening" class="filter-bar">
+    <label class="form-label" style="margin:0">选择岗位：</label>
+    <select class="form-control" name="job_id" onchange="this.form.submit()">
+      {% for j in jobs %}
+        <option value="{{ j.id }}" {% if target and target.id == j.id %}selected{% endif %}>
+          {{ j.title }}（{{ j.department or '未设部门' }}）
+        </option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-secondary" type="submit">刷新</button>
+  </form>
+
+  {% if target %}
+  <div style="margin-top:12px">
+    <p>
+      <strong>{{ target.title }}</strong>
+      {% if target.status == 'open' %}<span class="badge badge-green">开放</span>
+      {% else %}<span class="badge badge-gray">关闭</span>{% endif %}
+    </p>
+    <div class="muted" style="white-space:pre-wrap">{{ target.requirements or '暂无任职要求' }}</div>
+  </div>
+
+  <div class="table-wrap" style="margin-top:14px">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>名次</th><th>姓名</th><th>邮箱</th><th>总分</th><th>建议</th>
+          <th>技能/经历</th><th>维度得分</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for item in results %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td><a href="/resumes/{{ item.id }}">{{ item.name }}</a></td>
+          <td>{{ item.email or '-' }}</td>
+          <td>
+            <span class="score-text">{{ item.score }}</span>
+            <div class="score-bar" style="width:120px;display:inline-block;vertical-align:middle">
+              <div class="score-fill" style="width:{{ item.score }}%"></div>
+            </div>
+          </td>
+          <td>
+            {% if item.score >= 80 %}<span class="badge badge-green">{{ item.label }}</span>
+            {% elif item.score >= 60 %}<span class="badge badge-amber">{{ item.label }}</span>
+            {% else %}<span class="badge badge-gray">{{ item.label }}</span>{% endif %}
+          </td>
+          <td>{{ item.skills }}项 / {{ item.experience }}段</td>
+          <td><span class="muted">
+            {% for k, v in item.dims.items() %}{{ k }} {{ v }}{% if not loop.last %}；{% endif %}{% endfor %}
+          </span></td>
+          <td><a class="btn btn-sm btn-secondary" href="/resumes/{{ item.id }}">查看</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="8" class="empty">暂无简历可筛选</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div style="margin-top:16px" class="flex">
+    <span class="muted">共 {{ results|length }} 份简历</span>
+    <a class="btn btn-sm btn-secondary" href="/screening/export?job_id={{ target.id }}">导出 CSV</a>
+  </div>
+  {% else %}
+    <div class="empty">暂无岗位，请先在「岗位管理」创建并开放岗位。</div>
+  {% endif %}
+</div>
+
+{% endblock %}

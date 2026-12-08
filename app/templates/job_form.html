@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑岗位' if is_edit else '新建岗位' }} - {{ app_name }}{% endblock %}
+{% block page_title %}{{ '编辑岗位' if is_edit else '新建岗位' }}{% endblock %}
+{% block content %}
+
+<div class="card">
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  <form method="post" action="{{ '/jobs/' ~ job.id if is_edit else '/jobs' }}">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">岗位名称 *</label>
+        <input class="form-control" type="text" name="title" required value="{{ job.title if job else '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">所属部门</label>
+        <input class="form-control" type="text" name="department" value="{{ job.department if job else '' }}">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">薪资范围</label>
+        <input class="form-control" type="text" name="salary_range" placeholder="如 15k-25k" value="{{ job.salary_range if job else '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">状态</label>
+        <select class="form-control" name="job_status">
+          <option value="open" {% if job and job.status == 'open' %}selected{% endif %}>开放</option>
+          <option value="closed" {% if job and job.status == 'closed' %}selected{% endif %}>关闭</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">发布日期</label>
+        <input class="form-control" type="date" name="publish_date"
+               value="{{ job.publish_date.strftime('%Y-%m-%d') if job and job.publish_date else '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">截止日期</label>
+        <input class="form-control" type="date" name="deadline"
+               value="{{ job.deadline.strftime('%Y-%m-%d') if job and job.deadline else '' }}">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">岗位描述</label>
+      <textarea name="description">{{ job.description if job else '' }}</textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">任职要求</label>
+      <textarea name="requirements" style="min-height:140px">{{ job.requirements if job else '' }}</textarea>
+    </div>
+    <div class="flex">
+      <button class="btn btn-primary" type="submit">保存</button>
+      <a class="btn btn-secondary" href="/jobs">取消</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

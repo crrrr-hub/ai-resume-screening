@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}简历详情 - {{ app_name }}{% endblock %}
+{% block page_title %}简历详情{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">{{ resume.name }}</div>
+    <div>
+      <a class="btn btn-sm btn-secondary" href="/resumes/{{ resume.id }}/download">下载原文</a>
+      {% if admin and admin.role in ['superadmin', 'admin'] %}
+      <form method="post" action="/resumes/{{ resume.id }}/delete" style="display:inline"
+            onsubmit="return confirm('确定删除该简历？');"><button class="btn btn-sm btn-danger" type="submit">删除</button></form>
+      {% endif %}
+    </div>
+  </div>
+  <div class="grid grid-2">
+    <div>
+      <p><strong>姓名：</strong>{{ resume.name }}</p>
+      <p><strong>邮箱：</strong>{{ resume.email or '-' }}</p>
+      <p><strong>电话：</strong>{{ resume.phone or '-' }}</p>
+      <p><strong>上传时间：</strong>{{ resume.upload_time.strftime('%Y-%m-%d %H:%M') if resume.upload_time else '-' }}</p>
+      <p><strong>原文件名：</strong>{{ resume.file_name }}</p>
+    </div>
+    <div>
+      <p><strong>技能标签：</strong></p>
+      {% for skill in resume.skills or [] %}<span class="badge badge-blue" style="margin:2px">{{ skill }}</span>{% else %}<span class="muted">未识别</span>{% endfor %}
+      <hr>
+      <p><strong>教育背景：</strong></p>
+      {% for e in resume.education or [] %}
+        <div class="muted">{{ e.school }} - {{ e.degree }}（{{ e.time }}）</div>
+      {% else %}<span class="muted">未识别</span>{% endfor %}
+      <hr>
+      <p><strong>工作经历：</strong></p>
+      {% for x in resume.experience or [] %}
+        <div class="muted">{{ x.company }} - {{ x.position or '' }}（{{ x.time }}）</div>
+      {% else %}<span class="muted">未识别</span>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">评分历史</div>
+    {% if admin and admin.role in ['superadmin', 'admin'] and open_jobs %}
+    <form method="post" action="/scores/{{ resume.id }}/rescore" class="flex">
+      <select class="form-control" name="job_id" style="width:auto">
+        {% for job in open_jobs %}<option value="{{ job.id }}">{{ job.title }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-primary" type="submit" onclick="return confirm('确定重新触发 AI 评分？');">重新评分</button>
+    </form>
+    {% endif %}
+  </div>
+  {% for s in scores %}
+    <div style="border-bottom:1px solid var(--border); padding:14px 0">
+      <div class="flex" style="justify-content:space-between">
+        <strong>岗位：{{ job_map[s.job_id].title if s.job_id in job_map else '#' }}</strong>
+        <span class="score-text" style="font-size:20px">{{ s.total_score }} 分</span>
+      </div>
+      <div class="score-bar" style="margin:8px 0"><div class="score-fill" style="width:{{ s.total_score }}%"></div></div>
+      <div class="muted">模型：{{ s.model_name or '-' }} ｜ 耗时 {{ s.elapsed_time }}s ｜ 重试 {{ s.retry_count }} 次</div>
+      {% if s.ai_status == 'failed' or s.ai_status == 'degraded' %}
+        <div class="alert alert-warning" style="margin:8px 0">AI 评分暂不可用，当前显示规则引擎保底分（{{ s.error_msg }}）</div>
+      {% endif %}
+      <p>{{ s.comment }}</p>
+      {% if s.dimension_scores %}
+        <div class="muted">
+          {% for k, v in s.dimension_scores.items() %}<span style="margin-right:14px">{{ k }}：<strong>{{ v }}</strong></span>{% endfor %}
+        </div>
+      {% endif %}
+      <a class="btn btn-sm btn-secondary" href="/scores/{{ s.id }}">查看详情</a>
+    </div>
+  {% else %}
+    <div class="empty">暂无评分记录</div>
+  {% endfor %}
+</div>
+
+{% endblock %}

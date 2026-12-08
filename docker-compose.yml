@@ -1,0 +1,43 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: resumes_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: "fastapidb"
+      TZ: "Asia/Shanghai"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: resumes_app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Docker uses the service hostname `db` instead of 127.0.0.1.
+      DATABASE_URL: "mysql+pymysql://root:123456@db:3306/fastapidb?charset=utf8mb4"
+      UPLOAD_DIR: "/app/uploads/resumes"
+      LOG_DIR: "/app/logs"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db_data:

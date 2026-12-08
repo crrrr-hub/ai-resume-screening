@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑规则' if is_edit else '新建规则' }} - {{ app_name }}{% endblock %}
+{% block page_title %}{{ '编辑规则' if is_edit else '新建规则' }}{% endblock %}
+{% block content %}
+
+<div class="card">
+  {% if error %}<div class="alert alert-error">{{ error }}</div>{% endif %}
+  {% if rule and rule.rule_type == 'prebuilt' %}
+    <div class="alert alert-warning">预置规则不可删除，仅可调整权重。</div>
+  {% endif %}
+  <form method="post" action="{{ '/rules/' ~ rule.id if is_edit else '/rules' }}">
+    <div class="form-group">
+      <label class="form-label">规则名称 *</label>
+      <input class="form-control" type="text" name="name" required value="{{ rule.name if rule else '' }}">
+    </div>
+
+    <h3>评分维度（权重之和必须等于 100%）</h3>
+    <div id="dimRows">
+      {% if rule and rule.dimensions %}
+        {% for d in rule.dimensions %}
+        <div class="dim-row">
+          <input class="form-control" type="text" name="dimension_name" placeholder="维度名称" value="{{ d.name }}">
+          <input class="form-control" type="number" name="dimension_weight" placeholder="权重%" value="{{ d.weight }}">
+          <select class="form-control" name="dimension_method">
+            {% for val, label in methods %}
+              <option value="{{ val }}" {% if d.method == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <input class="form-control" type="text" name="dimension_keywords" placeholder="关键词(逗号分隔)" value="{{ d.keywords|join(',') if d.keywords else '' }}">
+          <input class="form-control" type="text" name="dimension_pattern" placeholder="正则(可选)" value="{{ d.pattern or '' }}">
+          <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">×</button>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="dim-row">
+        <input class="form-control" type="text" name="dimension_name" placeholder="维度名称">
+        <input class="form-control" type="number" name="dimension_weight" placeholder="权重%">
+        <select class="form-control" name="dimension_method">
+          {% for val, label in methods %}<option value="{{ val }}">{{ label }}</option>{% endfor %}
+        </select>
+        <input class="form-control" type="text" name="dimension_keywords" placeholder="关键词(逗号分隔)">
+        <input class="form-control" type="text" name="dimension_pattern" placeholder="正则(可选)">
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">×</button>
+      </div>
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-secondary" onclick="addDimRow()">+ 添加维度</button>
+
+    <h3 style="margin-top:24px">加减分项</h3>
+    <div id="bonusRows">
+      {% if rule and rule.bonuses %}
+        {% for b in rule.bonuses %}
+        <div class="bonus-row">
+          <input class="form-control" type="text" name="bonus_name" placeholder="加减分项名称" value="{{ b.name }}">
+          <select class="form-control" name="bonus_type">
+            <option value="bonus" {% if b.type == 'bonus' %}selected{% endif %}>加分</option>
+            <option value="penalty" {% if b.type == 'penalty' %}selected{% endif %}>减分</option>
+          </select>
+          <input class="form-control" type="number" name="bonus_value" placeholder="分值" value="{{ b.value }}">
+          <input class="form-control" type="text" name="bonus_keywords" placeholder="命中关键词(逗号分隔)" value="{{ b.keywords|join(',') if b.keywords else '' }}">
+          <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">×</button>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div class="bonus-row">
+        <input class="form-control" type="text" name="bonus_name" placeholder="加减分项名称">
+        <select class="form-control" name="bonus_type"><option value="bonus">加分</option><option value="penalty">减分</option></select>
+        <input class="form-control" type="number" name="bonus_value" placeholder="分值">
+        <input class="form-control" type="text" name="bonus_keywords" placeholder="命中关键词(逗号分隔)">
+        <button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)">×</button>
+      </div>
+      {% endif %}
+    </div>
+    <button type="button" class="btn btn-sm btn-secondary" onclick="addBonusRow()">+ 添加加减分项</button>
+
+    <div style="margin-top:24px" class="flex">
+      <button class="btn btn-primary" type="submit">保存</button>
+      <a class="btn btn-secondary" href="/rules">取消</a>
+    </div>
+  </form>
+</div>
+
+{% endblock %}

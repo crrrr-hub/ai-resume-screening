@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}操作日志 - {{ app_name }}{% endblock %}
+{% block page_title %}操作日志{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">操作日志（共 {{ total }} 条）</div>
+    {% if admin.role == 'superadmin' %}
+      <form method="post" action="/logs/clear" onsubmit="return confirm('确定清空所有日志？');">
+        <button class="btn btn-sm btn-danger" type="submit">清空日志</button>
+      </form>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>时间</th><th>操作人</th><th>操作类型</th><th>对象ID</th><th>详情</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for log in logs %}
+        <tr>
+          <td>{{ log.id }}</td>
+          <td>{{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') if log.created_at else '-' }}</td>
+          <td>{{ log.username or '-' }}</td>
+          <td><span class="badge badge-blue">{{ log.action }}</span></td>
+          <td>{{ log.target_id or '-' }}</td>
+          <td><span class="muted">{{ log.detail }}</span></td>
+          <td>{{ log.ip or '-' }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="7" class="empty">暂无操作日志</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pages > 1 %}
+  <div class="pagination">
+    {% for p in range(1, pages + 1) %}
+      <a class="btn btn-sm {{ 'btn-primary' if p == page else 'btn-secondary' }}" href="/logs?page={{ p }}">{{ p }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

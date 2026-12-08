@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}AI 模型 - {{ app_name }}{% endblock %}
+{% block page_title %}AI 模型管理{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">AI 模型配置（仅超级管理员可修改）</div>
+    {% if admin.role == 'superadmin' %}
+      <a href="/ai-models/create" class="btn btn-primary">+ 新增模型</a>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>标识</th><th>显示名称</th><th>API 地址</th><th>超时</th><th>最大Token</th><th>状态</th><th>排序</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for m in models %}
+        <tr>
+          <td>{{ m.id }}</td>
+          <td>{{ m.name }}</td>
+          <td>{{ m.display_name }}</td>
+          <td><span class="muted" title="{{ m.api_url }}">{{ m.api_url[:40] }}{{ '…' if m.api_url|length > 40 }}</span></td>
+          <td>{{ m.timeout }}s</td>
+          <td>{{ m.max_tokens }}</td>
+          <td>
+            {% if m.is_active %}<span class="badge badge-green">默认/启用</span>
+            {% else %}<span class="badge badge-gray">停用</span>{% endif %}
+          </td>
+          <td>{{ m.sort_order }}</td>
+          <td class="actions">
+            {% if admin.role == 'superadmin' %}
+            <a class="btn btn-sm btn-secondary" href="/ai-models/{{ m.id }}/edit">编辑</a>
+            <form method="post" action="/ai-models/{{ m.id }}/toggle" style="display:inline">
+              <button class="btn btn-sm btn-secondary" type="submit">{{ '设为默认' if not m.is_active else '停用' }}</button>
+            </form>
+            <form method="post" action="/ai-models/{{ m.id }}/delete" style="display:inline"
+                  onsubmit="return confirm('确定删除该模型配置？');"><button class="btn btn-sm btn-danger" type="submit">删除</button></form>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="empty">暂无 AI 模型配置，请先新增。当前将使用 Mock 模式评分。</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}
